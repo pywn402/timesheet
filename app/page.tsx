@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus, X, Trash2, LogOut, KeyRound, Check, Copy, Pencil, EyeOff, Archive, Download } from "lucide-react";
 
@@ -155,7 +155,7 @@ function EditableCell({
     return (
       <td colSpan={colSpan} className={`px-1 py-0.5 ${className}`}>
         <input
-          className="w-full min-w-[44px] text-center text-[13px] bg-[#edf5ff] border border-[#0f62fe] rounded outline-none text-[#161616] py-0.5"
+          className="w-full min-w-[44px] text-center text-[15px] bg-[#edf5ff] border border-[#0f62fe] rounded outline-none text-[#161616] py-0.5"
           value={input}
           autoFocus
           onChange={(e) => setInput(e.target.value)}
@@ -174,10 +174,10 @@ function EditableCell({
     <td
       colSpan={colSpan}
       onClick={() => { if (!readOnly) setEditing(true); }}
-      className={`text-center text-[13px] px-2 py-2 transition-colors ${textColor} ${className} ${readOnly ? "cursor-default" : "cursor-pointer hover:bg-[#e8e8e8]"}`}
+      className={`text-center text-[15px] px-1 py-1.5 transition-colors ${textColor} ${className} ${readOnly ? "cursor-default" : "cursor-pointer hover:bg-[#e8e8e8]"}`}
     >
-      {value > 0 ? value : <span className="text-[#d0d0d0] text-[10px]">–</span>}
-      {footer && <div className="text-[10px] mt-0.5">{footer}</div>}
+      {value > 0 ? value : <span className="text-[#d0d0d0] text-[12px]">–</span>}
+      {footer && <div className="text-[12px] mt-0.5">{footer}</div>}
     </td>
   );
 }
@@ -191,9 +191,9 @@ function CopyableCode({ code }: { code: string }) {
   };
   return (
     <div className="flex items-center gap-1 shrink-0">
-      <span className="font-mono text-[11px] font-bold text-[#0f62fe] bg-[#edf5ff] px-1.5 py-0.5 rounded">{code}</span>
+      <span className="font-mono text-[13px] font-bold text-[#0f62fe] bg-[#edf5ff] px-1.5 py-0.5 rounded">{code}</span>
       <button onClick={handleCopy} className="text-[#6f6f6f] hover:text-[#525252] transition-colors">
-        {copied ? <Check size={11} className="text-[#24a148]" /> : <Copy size={11} />}
+        {copied ? <Check size={13} className="text-[#24a148]" /> : <Copy size={13} />}
       </button>
     </div>
   );
@@ -221,7 +221,7 @@ function EditableNumber({
   if (editing) {
     return (
       <input
-        className="w-14 text-center text-[12px] bg-[#edf5ff] border border-[#0f62fe] rounded outline-none text-[#161616] py-0.5"
+        className="w-14 text-center text-[14px] bg-[#edf5ff] border border-[#0f62fe] rounded outline-none text-[#161616] py-0.5"
         value={input}
         autoFocus
         onChange={(e) => setInput(e.target.value)}
@@ -268,23 +268,31 @@ function EmployeeSection({
   onArchive: (projectId: number, projectName: string) => void;
 }) {
   const emp_initials = employee.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Start with the current month at the left edge of the (fixed) frame.
+  useEffect(() => {
+    const box = scrollRef.current;
+    const cur = box?.querySelector<HTMLElement>("[data-current-month]");
+    if (box && cur) box.scrollLeft = cur.offsetLeft - box.offsetLeft;
+  }, [rows.length, months]);
 
   return (
     <div id={`emp-${employee.id}`}>
       {/* Employee header */}
       <div className="flex items-center gap-2.5 mb-3 px-1">
-        <div className="w-7 h-7 rounded-full bg-[#edf5ff] border border-[#0f62fe] flex items-center justify-center text-[11px] font-bold text-[#0f62fe] shrink-0">
+        <div className="w-7 h-7 rounded-full bg-[#edf5ff] border border-[#0f62fe] flex items-center justify-center text-[13px] font-bold text-[#0f62fe] shrink-0">
           {emp_initials}
         </div>
-        <span className="text-[14px] font-semibold text-[#161616]">{employee.name}</span>
+        <span className="text-[16px] font-semibold text-[#161616]">{employee.name}</span>
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-[12px] text-[#6f6f6f] px-1">尚無分配專案</p>
+        <p className="text-[14px] text-[#6f6f6f] px-1">尚無分配專案</p>
       ) : (
         <div className="rounded-xl border border-[#e0e0e0] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-[13px]">
+          <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full border-collapse text-[15px]">
               <thead>
                 {/* Month row */}
                 <tr className="bg-white border-b border-[#e0e0e0]">
@@ -296,18 +304,27 @@ function EmployeeSection({
                       <th
                         key={`${mi.year}-${mi.month}`}
                         colSpan={mi.weeks.length}
-                        className={`px-2 py-1.5 text-left text-[11px] font-medium ${past ? "bg-[#f4f4f4] text-[#c6c6c6]" : "text-[#8d8d8d]"} ${!isLast ? "border-r border-[#e0e0e0]" : ""}`}
+                        data-current-month={mi.year === new Date().getFullYear() && mi.month === new Date().getMonth() + 1 ? "" : undefined}
+                        className={`p-0 text-left text-[13px] font-medium ${past ? "bg-[#f4f4f4] text-[#c6c6c6]" : "text-[#8d8d8d]"} ${!isLast ? "border-r border-[#e0e0e0]" : ""}`}
                       >
-                        <div className="flex items-center gap-1.5">
-                          <span>{mi.year !== months[0].year ? `${mi.year} ` : ""}{MONTH_NAMES[mi.month - 1]}</span>
-                          {past && (
-                            <span className="text-[9px] font-normal text-[#a8a8a8] bg-[#e8e8e8] rounded px-1 py-px">已過</span>
-                          )}
+                        <div className={`px-3 py-1.5 text-[12px] font-semibold ${
+                          past
+                            ? "bg-[#c6c6c6] text-white"
+                            : mi.year === new Date().getFullYear() && mi.month === new Date().getMonth() + 1
+                            ? "bg-[#0f62fe] text-white"
+                            : "bg-[#e8e8e8] text-[#0043ce]"
+                        }`}>
+                          <div className="sticky left-3 mx-auto flex w-fit items-center gap-1.5 whitespace-nowrap">
+                            <span>{mi.year !== months[0].year ? `${mi.year} ` : ""}{MONTH_NAMES[mi.month - 1]}</span>
+                            {past && (
+                              <span className="rounded-full bg-white/30 px-1.5 text-[11px] font-normal">已過</span>
+                            )}
+                          </div>
                         </div>
                         {isAdmin && (
-                          <div className="mt-0.5 flex flex-col gap-px">
-                            <span className={`text-[9.5px] font-normal ${past ? "text-[#c6c6c6]" : "text-[#a8a8a8]"}`}>{wi.days}天 · {wi.full}h</span>
-                            <span className={`text-[9.5px] font-normal ${past ? "text-[#c6c6c6]" : "text-[#a8a8a8]"}`}>75%→{wi.p75} · 60%→{wi.p60}</span>
+                          <div className="sticky left-0 flex w-fit flex-col gap-px whitespace-nowrap px-3 py-1.5">
+                            <span className={`text-[11px] font-normal ${past ? "text-[#c6c6c6]" : "text-[#a8a8a8]"}`}>{wi.days}天 · {wi.full}h</span>
+                            <span className={`text-[11px] font-normal ${past ? "text-[#c6c6c6]" : "text-[#a8a8a8]"}`}>75%→{wi.p75} · 60%→{wi.p60}</span>
                           </div>
                         )}
                       </th>
@@ -319,18 +336,20 @@ function EmployeeSection({
                   {months.flatMap((mi, mIdx) => {
                     const isLastMonth = mIdx === months.length - 1;
                     const past = isPastMonth(mi.year, mi.month);
+                    const now = new Date();
+                    const future = !past && (mi.year > now.getFullYear() || (mi.year === now.getFullYear() && mi.month > now.getMonth() + 1));
                     return mi.weeks.map((week, wIdx) => {
                       const isLastWeek = wIdx === mi.weeks.length - 1;
                       const borderClass = isLastWeek && !isLastMonth
-                        ? (past ? "border-r-2 border-[#dcdcdc]" : "border-r-2 border-[#a8bcd8]")
-                        : (past ? "border-r border-[#e8e8e8]" : "border-r border-[#b8cce8]");
+                        ? (past ? "border-r-2 border-[#dcdcdc]" : future ? "border-r-2 border-[#c6c6c6]" : "border-r-2 border-[#a8bcd8]")
+                        : (past ? "border-r border-[#e8e8e8]" : future ? "border-r border-[#d0d0d0]" : "border-r border-[#b8cce8]");
                       const label = (wIdx === 0 || wIdx === mi.weeks.length - 1)
                         ? getPartialWeekLabel(week, mi.year, mi.month)
                         : "";
                       return (
                         <th
                           key={`pw-${mIdx}-${wIdx}`}
-                          className={`py-0.5 text-center text-[10px] font-semibold ${past ? "bg-[#f4f4f4] text-[#c6c6c6]" : "text-[#0043ce]"} ${borderClass}`}
+                          className={`min-w-[46px] py-0.5 text-center text-[12px] font-semibold ${past ? "bg-[#f4f4f4] text-[#c6c6c6]" : future ? "bg-[#e8e8e8] text-[#0043ce]" : "text-[#0043ce]"} ${borderClass}`}
                         >
                           {label}
                         </th>
@@ -347,15 +366,15 @@ function EmployeeSection({
                       {/* Project name divider row */}
                       <tr className="bg-[#0f62fe]/10 border-t border-[#0f62fe]/20">
                         <td colSpan={months.reduce((s, mi) => s + mi.weeks.length, 0)} className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-medium text-[#000000]">{row.projectName}</span>
+                          <div className="sticky left-3 flex w-fit items-center gap-2">
+                            <span className="text-[15px] font-medium text-[#000000]">{row.projectName}</span>
                             <CopyableCode code={row.projectCode} />
                             {isAdmin && (
                               <button
                                 onClick={() => onEdit(row.projectId, row.projectCode, row.projectName)}
                                 className="text-[#6f6f6f] hover:text-[#0f62fe] transition-colors shrink-0"
                               >
-                                <Pencil size={11} />
+                                <Pencil size={13} />
                               </button>
                             )}
                             {isAdmin && (
@@ -364,7 +383,7 @@ function EmployeeSection({
                                 title="隱藏專案（保留資料）"
                                 className="text-[#6f6f6f] hover:text-[#0f62fe] transition-colors shrink-0"
                               >
-                                <EyeOff size={11} />
+                                <EyeOff size={13} />
                               </button>
                             )}
                             {isAdmin && (
@@ -372,7 +391,7 @@ function EmployeeSection({
                                 onClick={() => onDelete(row.projectId, row.employeeId, row.employeeName)}
                                 className="text-[#6f6f6f] hover:text-[#da1e28] transition-colors shrink-0"
                               >
-                                <Trash2 size={11} />
+                                <Trash2 size={13} />
                               </button>
                             )}
                             {isAdmin && (() => {
@@ -391,7 +410,7 @@ function EmployeeSection({
                                 : totalRemain === 0 ? "text-[#24a148]"
                                 : "text-[#161616]";
                               return (
-                                <div className="ml-2 flex items-center gap-1.5 text-[11px] border-l border-[#0f62fe]/30 pl-2.5">
+                                <div className="ml-2 flex items-center gap-1.5 text-[13px] border-l border-[#0f62fe]/30 pl-2.5">
                                   <span className="text-[#6f6f6f]">計畫</span>
                                   <span className="font-medium text-[#161616]">{totalAlloc}h</span>
                                   <span className="text-[#c6c6c6]">·</span>
@@ -426,7 +445,7 @@ function EmployeeSection({
                               colSpan={mi.weeks.length}
                               className={`px-3 py-1.5 ${past ? "bg-[#f4f4f4]" : ""} ${!isLastMonth ? "border-r border-[#e0e0e0]" : ""}`}
                             >
-                              <div className="flex items-center gap-1 text-[11px] whitespace-nowrap">
+                              <div className="sticky left-3 flex w-fit items-center gap-1 text-[13px] whitespace-nowrap">
                                 <span className={past ? "text-[#c6c6c6]" : "text-[#6f6f6f]"}>計畫</span>
                                 <EditableNumber
                                   value={mAlloc}
@@ -755,23 +774,23 @@ export default function Home() {
     <div className="min-h-screen bg-[#f4f4f4]">
       {/* Header */}
       <header className="bg-white border-b border-[#e0e0e0] px-6 py-0 flex items-center gap-6 h-14">
-        <h1 className="text-[16px] font-semibold text-[#161616] whitespace-nowrap">IBM Design Team 工時管理</h1>
+        <h1 className="text-[18px] font-semibold text-[#161616] whitespace-nowrap">IBM Design Team 工時管理</h1>
         <div className="flex items-center gap-1 bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-1 h-8">
           <button onClick={prev} className="p-1 rounded hover:bg-[#e0e0e0] text-[#8d8d8d] hover:text-[#0f62fe] transition-colors">
-            <ChevronLeft size={15} />
+            <ChevronLeft size={17} />
           </button>
-          <span className="text-[13px] text-[#161616] min-w-[200px] text-center">{rangeLabel}</span>
+          <span className="text-[15px] text-[#161616] min-w-[200px] text-center">{rangeLabel}</span>
           <button onClick={next} className="p-1 rounded hover:bg-[#e0e0e0] text-[#8d8d8d] hover:text-[#0f62fe] transition-colors">
-            <ChevronRight size={15} />
+            <ChevronRight size={17} />
           </button>
         </div>
         <div className="flex-1" />
         {isAdmin && (
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0f62fe] hover:bg-[#0353e9] text-white text-[13px] rounded-lg transition-colors"
+            className="flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 bg-[#0f62fe] hover:bg-[#0353e9] text-white text-[15px] rounded-lg transition-colors"
           >
-            <Plus size={14} />新增分配
+            <Plus size={16} />新增分配
           </button>
         )}
         <div className="flex items-center gap-2 ml-2 pl-4 border-l border-[#e0e0e0]">
@@ -781,7 +800,7 @@ export default function Home() {
               title="匯出報表"
               className="p-1.5 text-[#6f6f6f] hover:text-[#0f62fe] transition-colors rounded hover:bg-[#e8e8e8]"
             >
-              <Download size={14} />
+              <Download size={16} />
             </button>
           )}
           {isAdmin && (
@@ -790,7 +809,7 @@ export default function Home() {
               title="已隱藏專案"
               className="p-1.5 text-[#6f6f6f] hover:text-[#0f62fe] transition-colors rounded hover:bg-[#e8e8e8]"
             >
-              <Archive size={14} />
+              <Archive size={16} />
             </button>
           )}
           {isAdmin && (
@@ -799,22 +818,22 @@ export default function Home() {
               title="管理密碼"
               className="p-1.5 text-[#6f6f6f] hover:text-[#0f62fe] transition-colors rounded hover:bg-[#e8e8e8]"
             >
-              <KeyRound size={14} />
+              <KeyRound size={16} />
             </button>
           )}
-          <div className="w-7 h-7 rounded-full bg-[#edf5ff] border border-[#0f62fe] flex items-center justify-center text-[11px] font-bold text-[#0f62fe]">
+          <div className="w-7 h-7 rounded-full bg-[#edf5ff] border border-[#0f62fe] flex items-center justify-center text-[13px] font-bold text-[#0f62fe]">
             {initials(currentUser)}
           </div>
-          <span className="text-[13px] text-[#161616]">{currentUser}</span>
+          <span className="text-[15px] text-[#161616]">{currentUser}</span>
           {isAdmin && (
-            <span className="text-[11px] bg-[#edf5ff] text-[#0f62fe] rounded px-1.5 py-0.5 font-medium">管理員</span>
+            <span className="shrink-0 whitespace-nowrap text-[13px] bg-[#edf5ff] text-[#0f62fe] rounded px-1.5 py-0.5 font-medium">管理員</span>
           )}
           <button
             onClick={handleLogout}
             title="登出"
             className="p-1.5 text-[#6f6f6f] hover:text-[#da1e28] transition-colors rounded hover:bg-[#fff1f1]"
           >
-            <LogOut size={14} />
+            <LogOut size={16} />
           </button>
         </div>
       </header>
@@ -826,7 +845,7 @@ export default function Home() {
             <a
               key={emp.id}
               href={`#emp-${emp.id}`}
-              className="px-3 py-1 text-[13px] text-[#525252] rounded-full border border-[#e0e0e0] hover:border-[#0f62fe] hover:text-[#0f62fe] transition-colors whitespace-nowrap"
+              className="px-3 py-1 text-[15px] text-[#525252] rounded-full border border-[#e0e0e0] hover:border-[#0f62fe] hover:text-[#0f62fe] transition-colors whitespace-nowrap"
             >
               {emp.name}
             </a>
@@ -836,7 +855,7 @@ export default function Home() {
 
       <div className="px-6 py-5 max-w-[1800px] mx-auto">
         {/* Notice banner */}
-        <div className="mb-5 flex items-center gap-2 bg-[#fff8e1] border border-[#f0d050] rounded-xl px-4 py-2.5 text-[13px] text-[#7a5a00]">
+        <div className="mb-5 flex items-center gap-2 bg-[#fff8e1] border border-[#f0d050] rounded-xl px-4 py-2.5 text-[15px] text-[#7a5a00]">
           <span>‼️</span>
           <span>若沒有請假，一週最少要 <span className="font-semibold">24 hr billable</span>（3 個工作天）</span>
         </div>
@@ -872,29 +891,29 @@ export default function Home() {
         >
           <div className="bg-white border border-[#e0e0e0] rounded-2xl p-6 w-[440px] shadow-2xl">
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-[15px] font-semibold text-[#161616]">匯出報表</h2>
+              <h2 className="text-[17px] font-semibold text-[#161616]">匯出報表</h2>
               <button onClick={() => setShowReportModal(false)} className="text-[#6f6f6f] hover:text-[#161616] transition-colors">
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
-            <p className="text-[12px] text-[#8d8d8d] mb-4">下載整年度的計畫與實際工時，可包含已隱藏的專案與已離職人員。</p>
+            <p className="text-[14px] text-[#8d8d8d] mb-4">下載整年度的計畫與實際工時，可包含已隱藏的專案與已離職人員。</p>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-[11px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">年份</label>
+                <label className="block text-[13px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">年份</label>
                 <div className="flex items-center gap-1 bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-1 h-9 w-fit">
                   <button
                     onClick={() => setReportYear((y) => y - 1)}
                     className="p-1 rounded hover:bg-[#e0e0e0] text-[#8d8d8d] hover:text-[#0f62fe] transition-colors"
                   >
-                    <ChevronLeft size={15} />
+                    <ChevronLeft size={17} />
                   </button>
-                  <span className="text-[13px] text-[#161616] min-w-[70px] text-center">{reportYear}年</span>
+                  <span className="text-[15px] text-[#161616] min-w-[70px] text-center">{reportYear}年</span>
                   <button
                     onClick={() => setReportYear((y) => y + 1)}
                     className="p-1 rounded hover:bg-[#e0e0e0] text-[#8d8d8d] hover:text-[#0f62fe] transition-colors"
                   >
-                    <ChevronRight size={15} />
+                    <ChevronRight size={17} />
                   </button>
                 </div>
               </div>
@@ -904,7 +923,7 @@ export default function Home() {
                   { checked: reportHidden, set: setReportHidden, label: "包含已隱藏的專案" },
                   { checked: reportDeparted, set: setReportDeparted, label: "包含已離職的人員" },
                 ].map(({ checked, set, label }) => (
-                  <label key={label} className="flex items-center gap-2 text-[13px] text-[#161616] cursor-pointer">
+                  <label key={label} className="flex items-center gap-2 text-[15px] text-[#161616] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={checked}
@@ -916,7 +935,7 @@ export default function Home() {
                 ))}
               </div>
 
-              <div className="bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2.5 text-[12px]">
+              <div className="bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2.5 text-[14px]">
                 {reportLoading ? (
                   <span className="text-[#6f6f6f]">計算中...</span>
                 ) : !reportSummary ? (
@@ -941,20 +960,20 @@ export default function Home() {
               <div className="flex justify-end gap-3 pt-1">
                 <button
                   onClick={() => setShowReportModal(false)}
-                  className="px-4 py-2 text-[13px] text-[#a8a8a8] border border-[#e0e0e0] rounded-lg hover:bg-[#e8e8e8] transition-colors"
+                  className="px-4 py-2 text-[15px] text-[#a8a8a8] border border-[#e0e0e0] rounded-lg hover:bg-[#e8e8e8] transition-colors"
                 >
                   取消
                 </button>
                 <a
                   href={`/api/reports?${reportQuery}&format=csv`}
                   onClick={() => setShowReportModal(false)}
-                  className={`flex items-center gap-1.5 px-4 py-2 text-[13px] text-white rounded-lg transition-colors ${
+                  className={`flex items-center gap-1.5 px-4 py-2 text-[15px] text-white rounded-lg transition-colors ${
                     reportSummary && reportSummary.rows > 0
                       ? "bg-[#0f62fe] hover:bg-[#0353e9]"
                       : "bg-[#c6c6c6] pointer-events-none"
                   }`}
                 >
-                  <Download size={14} />下載 CSV
+                  <Download size={16} />下載 CSV
                 </a>
               </div>
             </div>
@@ -970,26 +989,26 @@ export default function Home() {
         >
           <div className="bg-white border border-[#e0e0e0] rounded-2xl p-6 w-[460px] max-h-[80vh] flex flex-col shadow-2xl">
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-[15px] font-semibold text-[#161616]">已隱藏專案</h2>
+              <h2 className="text-[17px] font-semibold text-[#161616]">已隱藏專案</h2>
               <button onClick={() => setShowArchivedModal(false)} className="text-[#6f6f6f] hover:text-[#161616] transition-colors">
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
-            <p className="text-[12px] text-[#8d8d8d] mb-4">工時紀錄都保留在資料庫，取消隱藏後會重新顯示於前台。</p>
+            <p className="text-[14px] text-[#8d8d8d] mb-4">工時紀錄都保留在資料庫，取消隱藏後會重新顯示於前台。</p>
 
             {archivedLoading ? (
-              <p className="text-[13px] text-[#6f6f6f] py-6 text-center">載入中...</p>
+              <p className="text-[15px] text-[#6f6f6f] py-6 text-center">載入中...</p>
             ) : archivedProjects.length === 0 ? (
-              <p className="text-[13px] text-[#6f6f6f] py-6 text-center">目前沒有隱藏的專案</p>
+              <p className="text-[15px] text-[#6f6f6f] py-6 text-center">目前沒有隱藏的專案</p>
             ) : (
               <div className="space-y-2 overflow-y-auto">
                 {archivedProjects.map((p) => (
                   <div key={p.id} className="flex items-center gap-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2">
-                    <span className="font-mono text-[11px] font-bold text-[#0f62fe] bg-[#edf5ff] px-1.5 py-0.5 rounded shrink-0">{p.code}</span>
-                    <span className="text-[13px] text-[#161616] flex-1 truncate">{p.name}</span>
+                    <span className="font-mono text-[13px] font-bold text-[#0f62fe] bg-[#edf5ff] px-1.5 py-0.5 rounded shrink-0">{p.code}</span>
+                    <span className="text-[15px] text-[#161616] flex-1 truncate">{p.name}</span>
                     <button
                       onClick={() => unarchiveProject(p.id)}
-                      className="px-2.5 py-1 text-[12px] text-[#0f62fe] border border-[#0f62fe] rounded-lg hover:bg-[#edf5ff] transition-colors shrink-0"
+                      className="px-2.5 py-1 text-[14px] text-[#0f62fe] border border-[#0f62fe] rounded-lg hover:bg-[#edf5ff] transition-colors shrink-0"
                     >
                       取消隱藏
                     </button>
@@ -1009,9 +1028,9 @@ export default function Home() {
         >
           <div className="bg-white border border-[#e0e0e0] rounded-2xl p-6 w-[400px] shadow-2xl">
             <div className="flex items-center justify-between mb-5">
-              <h2 className="text-[15px] font-semibold text-[#161616]">編輯專案</h2>
+              <h2 className="text-[17px] font-semibold text-[#161616]">編輯專案</h2>
               <button onClick={() => setEditProject(null)} className="text-[#6f6f6f] hover:text-[#161616] transition-colors">
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
             <div className="space-y-3">
@@ -1020,9 +1039,9 @@ export default function Home() {
                 { key: "name", label: "專案名稱 *" },
               ].map(({ key, label }) => (
                 <div key={key}>
-                  <label className="block text-[11px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">{label}</label>
+                  <label className="block text-[13px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">{label}</label>
                   <input
-                    className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[13px] text-[#161616] outline-none focus:border-[#0f62fe] transition-colors"
+                    className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[15px] text-[#161616] outline-none focus:border-[#0f62fe] transition-colors"
                     value={editProject[key as "code" | "name"]}
                     onChange={(e) => setEditProject((p) => p ? { ...p, [key]: e.target.value } : p)}
                     onKeyDown={(e) => { if (e.key === "Enter") saveEditProject(); }}
@@ -1030,18 +1049,18 @@ export default function Home() {
                   />
                 </div>
               ))}
-              {editError && <p className="text-[#da1e28] text-[12px] bg-[#fff1f1] border border-[#ffd7d9] rounded-lg px-3 py-2">{editError}</p>}
+              {editError && <p className="text-[#da1e28] text-[14px] bg-[#fff1f1] border border-[#ffd7d9] rounded-lg px-3 py-2">{editError}</p>}
               <div className="flex justify-end gap-3 pt-1">
                 <button
                   onClick={() => setEditProject(null)}
-                  className="px-4 py-2 text-[13px] text-[#a8a8a8] border border-[#e0e0e0] rounded-lg hover:bg-[#e8e8e8] transition-colors"
+                  className="px-4 py-2 text-[15px] text-[#a8a8a8] border border-[#e0e0e0] rounded-lg hover:bg-[#e8e8e8] transition-colors"
                 >
                   取消
                 </button>
                 <button
                   onClick={saveEditProject}
                   disabled={editLoading}
-                  className="px-4 py-2 text-[13px] bg-[#0f62fe] hover:bg-[#0353e9] text-white rounded-lg transition-colors disabled:opacity-50"
+                  className="px-4 py-2 text-[15px] bg-[#0f62fe] hover:bg-[#0353e9] text-white rounded-lg transition-colors disabled:opacity-50"
                 >
                   {editLoading ? "儲存中..." : "儲存"}
                 </button>
@@ -1060,21 +1079,21 @@ export default function Home() {
           <div className="bg-white border border-[#e0e0e0] rounded-2xl p-6 w-[460px] shadow-2xl">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="text-[15px] font-semibold text-[#161616]">新增工時分配</h2>
-                <p className="text-[12px] text-[#8d8d8d] mt-0.5">{rangeLabel}</p>
+                <h2 className="text-[17px] font-semibold text-[#161616]">新增工時分配</h2>
+                <p className="text-[14px] text-[#8d8d8d] mt-0.5">{rangeLabel}</p>
               </div>
               <button onClick={() => { setShowModal(false); setFormError(""); setForm({ projectCode: "", projectName: "", employeeName: "", selectedProjectId: "" }); }} className="text-[#6f6f6f] hover:text-[#161616] transition-colors">
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
 
             <div className="space-y-3">
               {/* Project selector */}
               <div>
-                <label className="block text-[11px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">專案 *</label>
+                <label className="block text-[13px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">專案 *</label>
                 <select
                   autoFocus
-                  className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[13px] text-[#161616] outline-none focus:border-[#0f62fe] transition-colors appearance-none cursor-pointer"
+                  className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[15px] text-[#161616] outline-none focus:border-[#0f62fe] transition-colors appearance-none cursor-pointer"
                   value={form.selectedProjectId}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -1102,9 +1121,9 @@ export default function Home() {
                     { key: "projectName", label: "專案名稱 *", placeholder: "例：HNCB CIB" },
                   ].map(({ key, label, placeholder }) => (
                     <div key={key}>
-                      <label className="block text-[11px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">{label}</label>
+                      <label className="block text-[13px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">{label}</label>
                       <input
-                        className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[13px] text-[#161616] placeholder-[#6f6f6f] outline-none focus:border-[#0f62fe] transition-colors"
+                        className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[15px] text-[#161616] placeholder-[#6f6f6f] outline-none focus:border-[#0f62fe] transition-colors"
                         value={form[key as "projectCode" | "projectName"]}
                         onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
                         placeholder={placeholder}
@@ -1118,14 +1137,14 @@ export default function Home() {
               {/* Preview selected project */}
               {form.selectedProjectId && form.selectedProjectId !== "__new__" && (
                 <div className="flex gap-3 bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2">
-                  <span className="text-[12px] font-mono text-[#0f62fe]">{form.projectCode}</span>
-                  <span className="text-[12px] text-[#8d8d8d]">{form.projectName}</span>
+                  <span className="text-[14px] font-mono text-[#0f62fe]">{form.projectCode}</span>
+                  <span className="text-[14px] text-[#8d8d8d]">{form.projectName}</span>
                 </div>
               )}
               <div>
-                <label className="block text-[11px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">人員 *</label>
+                <label className="block text-[13px] text-[#8d8d8d] mb-1.5 uppercase tracking-wider">人員 *</label>
                 <select
-                  className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[13px] text-[#161616] outline-none focus:border-[#0f62fe] transition-colors appearance-none cursor-pointer"
+                  className="w-full bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-2 text-[15px] text-[#161616] outline-none focus:border-[#0f62fe] transition-colors appearance-none cursor-pointer"
                   value={form.employeeName}
                   onChange={(e) => setForm((f) => ({ ...f, employeeName: e.target.value }))}
                 >
@@ -1135,23 +1154,23 @@ export default function Home() {
                   ))}
                 </select>
               </div>
-              <p className="text-[11px] text-[#6f6f6f]">新增後可點擊計畫列格子設定各月分配工時。</p>
+              <p className="text-[13px] text-[#6f6f6f]">新增後可點擊計畫列格子設定各月分配工時。</p>
 
               {formError && (
-                <p className="text-[#da1e28] text-[12px] bg-[#fff1f1] border border-[#ffd7d9] rounded-lg px-3 py-2">{formError}</p>
+                <p className="text-[#da1e28] text-[14px] bg-[#fff1f1] border border-[#ffd7d9] rounded-lg px-3 py-2">{formError}</p>
               )}
 
               <div className="flex justify-end gap-3 pt-1">
                 <button
                   onClick={() => { setShowModal(false); setFormError(""); setForm({ projectCode: "", projectName: "", employeeName: "", selectedProjectId: "" }); }}
-                  className="px-4 py-2 text-[13px] text-[#a8a8a8] border border-[#e0e0e0] rounded-lg hover:bg-[#e8e8e8] transition-colors"
+                  className="px-4 py-2 text-[15px] text-[#a8a8a8] border border-[#e0e0e0] rounded-lg hover:bg-[#e8e8e8] transition-colors"
                 >
                   取消
                 </button>
                 <button
                   onClick={addRow}
                   disabled={formLoading}
-                  className="px-4 py-2 text-[13px] bg-[#0f62fe] hover:bg-[#0353e9] text-white rounded-lg transition-colors disabled:opacity-50"
+                  className="px-4 py-2 text-[15px] bg-[#0f62fe] hover:bg-[#0353e9] text-white rounded-lg transition-colors disabled:opacity-50"
                 >
                   {formLoading ? "新增中..." : "新增"}
                 </button>
@@ -1170,11 +1189,11 @@ export default function Home() {
           <div className="bg-white border border-[#e0e0e0] rounded-2xl p-6 w-[420px] shadow-2xl">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="text-[15px] font-semibold text-[#161616]">管理密碼</h2>
-                <p className="text-[12px] text-[#8d8d8d] mt-0.5">為每位成員設定或重設登入密碼</p>
+                <h2 className="text-[17px] font-semibold text-[#161616]">管理密碼</h2>
+                <p className="text-[14px] text-[#8d8d8d] mt-0.5">為每位成員設定或重設登入密碼</p>
               </div>
               <button onClick={() => setShowPwModal(false)} className="text-[#6f6f6f] hover:text-[#161616] transition-colors">
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
             <div className="space-y-3">
@@ -1183,27 +1202,27 @@ export default function Home() {
                 return (
                   <div key={emp.id} className="flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-[#edf5ff] border border-[#0f62fe] flex items-center justify-center text-[9px] font-bold text-[#0f62fe] shrink-0">
+                      <div className="w-6 h-6 rounded-full bg-[#edf5ff] border border-[#0f62fe] flex items-center justify-center text-[11px] font-bold text-[#0f62fe] shrink-0">
                         {initials(emp.name)}
                       </div>
-                      <span className="text-[13px] text-[#161616] w-20 shrink-0">{emp.name}</span>
+                      <span className="text-[15px] text-[#161616] w-20 shrink-0">{emp.name}</span>
                       <input
                         type="password"
                         placeholder="新密碼（至少 6 字元）"
                         value={s.pw}
                         onChange={(e) => setPw(emp.id, { pw: e.target.value, error: "", done: false })}
                         onKeyDown={(e) => { if (e.key === "Enter") savePassword(emp); }}
-                        className="flex-1 bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-1.5 text-[12px] text-[#161616] placeholder-[#6f6f6f] outline-none focus:border-[#0f62fe] transition-colors"
+                        className="flex-1 bg-[#f4f4f4] border border-[#e0e0e0] rounded-lg px-3 py-1.5 text-[14px] text-[#161616] placeholder-[#6f6f6f] outline-none focus:border-[#0f62fe] transition-colors"
                       />
                       <button
                         onClick={() => savePassword(emp)}
                         disabled={s.loading || !s.pw}
-                        className="px-3 py-1.5 text-[12px] bg-[#0f62fe] hover:bg-[#0353e9] disabled:bg-[#e0e0e0] disabled:text-[#6f6f6f] text-white rounded-lg transition-colors shrink-0"
+                        className="px-3 py-1.5 text-[14px] bg-[#0f62fe] hover:bg-[#0353e9] disabled:bg-[#e0e0e0] disabled:text-[#6f6f6f] text-white rounded-lg transition-colors shrink-0"
                       >
-                        {s.done ? <Check size={13} /> : s.loading ? "..." : "設定"}
+                        {s.done ? <Check size={15} /> : s.loading ? "..." : "設定"}
                       </button>
                     </div>
-                    {s.error && <p className="text-[11px] text-[#da1e28] pl-8">{s.error}</p>}
+                    {s.error && <p className="text-[13px] text-[#da1e28] pl-8">{s.error}</p>}
                   </div>
                 );
               })}
