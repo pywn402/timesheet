@@ -112,7 +112,7 @@ async function initSchema(): Promise<void> {
   }
 
   // Seed default employees in fixed display order
-  const seedNames = ["Phoebe", "Lu Ju", "Erin", "Natalie", "Tiffany", "Fanny", "Emma Lin"];
+  const seedNames = ["Phoebe", "Lu Ju", "Erin", "Natalie", "Tiffany", "Fanny", "Emma"];
   for (const name of seedNames) {
     await db.execute({ sql: "INSERT OR IGNORE INTO ts_employees (name) VALUES (?)", args: [name] });
   }
